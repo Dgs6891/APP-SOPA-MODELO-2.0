@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sopas da Vizinha - Pedidos</title>
+    <style>
+        :root {
+            --primary: #e65100; /* Laranja Sopa */
+            --secondary: #ff9800;
+            --bg: #f5f5f5;
+            --text: #333;
+            --white: #ffffff;
+            --green: #2e7d32;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+        /* Header */
+        header {
+            background-color: var(--primary);
+            color: var(--white);
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { font-size: 1.2rem; font-weight: bold; }
+        
+        .cart-icon {
+            position: relative;
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -5px;
+            right: -10px;
+            background: var(--white);
+            color: var(--primary);
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* Container */
+        .container { max-width: 800px; margin: 0 auto; padding: 1rem; }
+
+        /* Search */
+        .search-container { margin-bottom: 1rem; }
+        #search-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        /* Grid de Produtos */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        /* Card do Produto */
+        .card {
+            background: var(--white);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s;
+        }
+
+        .card:active { transform: scale(0.98); }
+
+        .card-img {
+            height: 120px;
+            background-color: #ffe0b2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .card-body { padding: 10px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-title { font-weight: bold; margin-bottom: 5px; font-size: 1rem; }
+        .card-desc { font-size: 0.8rem; color: #666; margin-bottom: 10px; flex-grow: 1; }
+        .card-price { font-weight: bold; color: var(--primary); font-size: 1.1rem; margin-bottom: 10px; }
+
+        .btn-add {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 5px;
+            width: 100%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        /* Modal Carrinho */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: flex-end; /* Mobile style sheet */
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--white);
+            width: 100%;
+            max-width: 600px;
+            height: 90vh;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .close-btn { font-size: 1.5rem; cursor: pointer; border: none; background: none; }
+
+        .cart-items { flex-grow: 1; overflow-y: auto; margin-bottom: 15px; }
+        
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .qty-controls button {
+            width: 25px; height: 25px;
+            background: #eee; border: none; border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Formulário */
+        .checkout-form label { display: block; margin-top: 10px; font-size: 0.9rem; font-weight: bold; }
+        .checkout-form input, .checkout-form select {
+            width: 100%; padding: 10px; margin-top: 5px;
+            border: 1px solid #ddd; border-radius: 5px;
+        }
+
+        .total-price { font-size: 1.3rem; font-weight: bold; text-align: right; margin: 15px 0; color: var(--primary); }
+
+        .btn-whatsapp {
+            background-color: var(--green);
+            color: white;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* Mobile Adjustments */
+        @media (min-width: 600px) {
+            .modal { align-items: center; }
+            .modal-content { height: auto; max-height: 90vh; border-radius: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">🥣 Sopas da Vizinha</div>
+        <div class="cart-icon" onclick="toggleCart()">
+            🛒 <span class="cart-count" id="cart-count">0</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="🔍 Buscar sabor (ex: Caldo Verde)..." onkeyup="filterMenu()">
+        </div>
+
+        <div class="menu-grid" id="menu-container">
+            </div>
+    </div>
+
+    <div class="modal" id="cart-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Seu Pedido</h2>
+                <button class="close-btn" onclick="toggleCart()">✕</button>
+            </div>
+
+            <div class="cart-items" id="cart-items">
+                <p style="text-align: center; color: #888; margin-top: 20px;">Seu carrinho está vazio 🍲</p>
+            </div>
+
+            <div class="total-price">Total: R$ <span id="cart-total">0,00</span></div>
+
+            <div class="checkout-form">
+                <h3>Dados de Entrega</h3>
+                <label>Seu Nome:</label>
+                <input type="text" id="client-name" placeholder="Ex: Maria Silva">
+                
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label>Bloco/Torre:</label>
+                        <input type="text" id="client-block" placeholder="Ex: B">
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Apartamento:</label>
+                        <input type="number" id="client-apt" placeholder="Ex: 102">
+                    </div>
+                </div>
+                
+                <label>Telefone (Opcional):</label>
+                <input type="tel" id="client-phone" placeholder="(XX) 99999-9999">
+            </div>
+
+            <button class="btn-whatsapp" onclick="checkout()">
+                Enviar Pedido no WhatsApp 📱
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const WHATSAPP_NUMBER = "5583981590803"; // COLOQUE SEU NÚMERO AQUI (com 55 e DDD)
+
+        // --- DADOS FICTÍCIOS ---
+        const products = [
+            { id: 1, name: "Caldo Verde", desc: "Clássico com couve e calabresa.", price: 18.00, icon: "🥬" },
+            { id: 2, name: "Sopa de Ervilha", desc: "Cremosa com bacon crocante.", price: 16.50, icon: "🥓" },
+            { id: 3, name: "Canja de Galinha", desc: "Leve e nutritiva, receita da vovó.", price: 15.00, icon: "🍗" },
+            { id: 4, name: "Creme de Abóbora", desc: "Com carne seca desfiada.", price: 20.00, icon: "🎃" },
+            { id: 5, name: "Sopa de Feijão", desc: "Com macarrão e legumes.", price: 14.00, icon: "🫘" },
+            { id: 6, name: "Mandioquinha", desc: "Creme aveludado com salsa.", price: 19.00, icon: "🥔" },
+        ];
+
+        let cart = [];
+
+        // --- RENDERIZAR MENU ---
+        const menuContainer = document.getElementById('menu-container');
+
+        function renderMenu(items = products) {
+            menuContainer.innerHTML = items.map(p => `
+                <div class="card">
+                    <div class="card-img">${p.icon}</div>
+                    <div class="card-body">
+                        <div class="card-title">${p.name}</div>
+                        <div class="card-desc">${p.desc}</div>
+                        <div class="card-price">R$ ${p.price.toFixed(2).replace('.', ',')}</div>
+                        <button class="btn-add" onclick="addToCart(${p.id})">Adicionar +</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderMenu();
+
+        // --- LÓGICA DO CARRINHO ---
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const existingItem = cart.find(item => item.id === id);
+
+            if (existingItem) {
+                existingItem.qty++;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+            updateCartUI();
+            
+            // Feedback visual simples
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.innerText = "Adicionado! ✔";
+            btn.style.background = "#2e7d32";
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.style.background = "var(--primary)";
+            }, 1000);
+        }
+
+        function removeFromCart(id) {
+            const index = cart.findIndex(item => item.id === id);
+            if (cart[index].qty > 1) {
+                cart[index].qty--;
+            } else {
+                cart.splice(index, 1);
+            }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartCount = document.getElementById('cart-count');
+            const cartTotal = document.getElementById('cart-total');
+
+            // Atualiza contador
+            const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+            cartCount.innerText = totalQty;
+
+            // Calcula total
+            const total = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            cartTotal.innerText = total.toFixed(2).replace('.', ',');
+
+            // Renderiza lista
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = '<p style="text-align: center; color: #888; margin-top: 20px;">Seu carrinho está vazio 🍲</p>';
+            } else {
+                cartItemsContainer.innerHTML = cart.map(item => `
+                    <div class="cart-item">
+                        <div>
+                            <strong>${item.name}</strong><br>
+                            <small>R$ ${(item.price * item.qty).toFixed(2).replace('.', ',')}</small>
+                        </div>
+                        <div class="qty-controls" style="display:flex; align-items:center; gap:10px;">
+                            <button onclick="removeFromCart(${item.id})">-</button>
+                            <span>${item.qty}</span>
+                            <button onclick="addToCart(${item.id})">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- FILTRO DE BUSCA ---
+        function filterMenu() {
+            const term = document.getElementById('search-input').value.toLowerCase();
+            const filtered = products.filter(p => 
+                p.name.toLowerCase().includes(term) || 
+                p.desc.toLowerCase().includes(term)
+            );
+            renderMenu(filtered);
+        }
+
+        // --- MODAL ---
+        function toggleCart() {
+            document.getElementById('cart-modal').classList.toggle('active');
+        }
+
+        // --- CHECKOUT WHATSAPP ---
+        function checkout() {
+            if (cart.length === 0) {
+                alert("Seu carrinho está vazio!");
+                return;
+            }
+
+            const name = document.getElementById('client-name').value;
+            const block = document.getElementById('client-block').value;
+            const apt = document.getElementById('client-apt').value;
+
+            if (!name || !block || !apt) {
+                alert("Por favor, preencha seu Nome, Bloco e Apartamento para a entrega.");
+                return;
+            }
+
+            // Construir mensagem
+            let message = `*NOVO PEDIDO DE SOPA!* 🥣\n\n`;
+            message += `*Cliente:* ${name}\n`;
+            message += `*Local:* Bloco ${block} - Ap ${apt}\n`;
+            
+            const phone = document.getElementById('client-phone').value;
+            if(phone) message += `*Tel:* ${phone}\n`;
+
+            message += `--------------------------------\n`;
+            
+            cart.forEach(item => {
+                message += `${item.qty}x ${item.name} - R$ ${(item.price * item.qty).toFixed(2)}\n`;
+            });
+
+            const total = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            message += `--------------------------------\n`;
+            message += `*TOTAL: R$ ${total.toFixed(2)}*\n\n`;
+            message += `Aguardo confirmação!`;
+
+            // Criar link e abrir
+            const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>
